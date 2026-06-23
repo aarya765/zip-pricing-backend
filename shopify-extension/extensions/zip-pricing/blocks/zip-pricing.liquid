@@ -1,0 +1,96 @@
+{% comment %} ZIP Code Based Pricing Block {% endcomment %}
+
+<div id="zip-pricing-widget" style="margin: 16px 0; font-family: inherit;">
+  <p style="margin-bottom: 8px; font-weight: 500;">Check price for your location:</p>
+  <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+    <input
+      type="text"
+      id="zip-input"
+      placeholder="Enter ZIP code (e.g. 10001)"
+      maxlength="10"
+      style="
+        padding: 10px 14px;
+        border: 1px solid #ccc;
+        border-radius: 4px;
+        font-size: 14px;
+        width: 200px;
+      "
+    />
+    <button
+      id="zip-check-btn"
+      style="
+        padding: 10px 20px;
+        background-color: #000;
+        color: #fff;
+        border: none;
+        border-radius: 4px;
+        font-size: 14px;
+        cursor: pointer;
+      "
+    >
+      Check Price
+    </button>
+  </div>
+
+  <div id="zip-result" style="margin-top: 12px; font-size: 15px;"></div>
+</div>
+
+<script>
+  (function () {
+    const BACKEND_URL = '{{ block.settings.backend_url }}';
+    const productId = '{{ product.id }}';
+
+    document.getElementById('zip-check-btn').addEventListener('click', async function () {
+      const zip = document.getElementById('zip-input').value.trim();
+      const resultEl = document.getElementById('zip-result');
+
+      if (!zip) {
+        resultEl.innerHTML = '<span style="color: red;">Please enter a ZIP code.</span>';
+        return;
+      }
+
+      resultEl.innerHTML = '<span style="color: #666;">Checking...</span>';
+
+      try {
+        const res = await fetch(
+          `${BACKEND_URL}/price?zip=${encodeURIComponent(zip)}&product_id=${productId}`
+        );
+        const data = await res.json();
+
+        if (data.error) {
+          resultEl.innerHTML = `<span style="color: red;">${data.error}</span>`;
+        } else {
+          resultEl.innerHTML = `
+            <span style="color: green; font-weight: 600;">
+              Price for ZIP ${data.zip}: ${data.formatted}
+            </span>
+          `;
+        }
+      } catch (err) {
+        resultEl.innerHTML =
+          '<span style="color: red;">Could not fetch price. Please try again.</span>';
+      }
+    });
+
+    // Allow pressing Enter
+    document.getElementById('zip-input').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') document.getElementById('zip-check-btn').click();
+    });
+  })();
+</script>
+
+{% schema %}
+{
+  "name": "ZIP Price Checker",
+  "target": "section",
+  "settings": [
+    {
+      "type": "text",
+      "id": "backend_url",
+      "label": "Backend API URL",
+      "default": "http://localhost:3000",
+      "info": "URL of your Node.js pricing backend (e.g. https://your-app.railway.app)"
+    }
+  ]
+}
+{% endschema %}
